@@ -1,4 +1,4 @@
-const CACHE_NAME = 'portaria-express-v1';
+const CACHE_NAME = 'ed-ernesto-saraiva-v2';
 const ASSETS = [
   './',
   './index.html',
