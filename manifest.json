@@ -2,17 +2,24 @@
   "name": "Ed. Ernesto Saraiva - Entregas",
   "short_name": "Ed. Ernesto Saraiva",
   "description": "Controle de entrada e saída de correspondências e encomendas do Ed. Ernesto Saraiva",
-  "start_url": "./index.html",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#0f172a",
   "theme_color": "#0f172a",
   "orientation": "portrait",
   "icons": [
     {
-      "src": "icon-512.png",
+      "src": "./icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
