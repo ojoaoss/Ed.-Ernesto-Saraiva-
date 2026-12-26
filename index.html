@@ -2,967 +2,302 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Portaria Express - Controle de Correspondências</title>
-  
-  <!-- Meta tags para PWA / Aparência de App Nativo -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ed. Ernesto Saraiva</title>
+  <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0f172a" />
+  <link rel="apple-touch-icon" href="./icon-512.png" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Ed. Ernesto Saraiva" />
-  <meta name="description" content="Sistema de controle de entrada e saída de correspondências e entregas para condomínio (101 a 1205)." />
-
-  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
-          },
-          colors: {
-            brand: {
-              dark: '#0f172a',
-              slate: '#1e293b',
-              accent: '#2563eb',
-            }
-          }
-        }
-      }
-    }
-  </script>
-
   <style>
-    /* Ajustes finos de usabilidade e scroll */
-    body {
-      font-family: 'Inter', system-ui, sans-serif;
-      -webkit-tap-highlight-color: transparent;
-      background-color: #f1f5f9;
-    }
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
-    }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
-    /* Animação suave para modais e toasts */
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(8px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .animate-fade-in {
-      animation: fadeIn 0.2s ease-out forwards;
-    }
+    body { font-family: system-ui, -apple-system, sans-serif; background: #f1f5f9; }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
   </style>
 </head>
-<body class="text-slate-800 antialiased pb-24 md:pb-10">
-
-  <!-- Toast de Notificação -->
-  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl shadow-lg text-sm font-medium text-white bg-slate-900 transition-all duration-300 flex items-center gap-2 max-w-[92vw]">
-    <span id="toast-icon"></span>
-    <span id="toast-msg"></span>
-  </div>
-
-  <!-- Cabeçalho Principal -->
+<body class="text-slate-800 pb-24">
   <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
-    <div class="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between">
-      <div class="flex items-center gap-3">
-        <img src="./icon-512.png" alt="Ed. Ernesto Saraiva" class="w-10 h-10 rounded-xl object-cover shrink-0">
-        </div>
-        <div>
-          <h1 class="text-lg font-bold leading-tight tracking-tight">Ed. Ernesto Saraiva</h1>
-          <p class="text-xs text-slate-400">Condomínio • Aptos 101 a 1205</p>
+    <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <img src="./icon-512.png" alt="Ed. Ernesto Saraiva" class="w-10 h-10 rounded-xl object-cover shrink-0 bg-slate-800" />
+        <div class="min-w-0">
+          <h1 class="text-base font-bold truncate">Ed. Ernesto Saraiva</h1>
+          <p class="text-xs text-slate-400 truncate">Condomínio • Aptos 101 a 1205</p>
         </div>
       </div>
-
-      <!-- Resumo Rápido no Header -->
-      <div class="flex items-center gap-2">
-        <button onclick="switchTab('pendentes')" class="flex items-center gap-1.5 bg-amber-500/20 border border-amber-500/40 text-amber-300 px-3 py-1.5 rounded-full text-xs font-semibold hover:bg-amber-500/30 transition">
-          <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-          <span id="header-pending-count">0</span> pendentes
-        </button>
-      </div>
+      <span id="badge-pendentes" class="px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-400/30 shrink-0">
+        0 pendentes
+      </span>
     </div>
-
-    <!-- Navegação Desktop (Abas no topo) -->
-    <nav class="hidden md:block bg-slate-800/80 border-t border-slate-700/60">
-      <div class="max-w-5xl mx-auto px-4 flex gap-1">
-        <button onclick="switchTab('entrada')" data-tab="entrada" class="nav-tab-desktop px-4 py-3 text-sm font-medium border-b-2 transition flex items-center gap-2">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-          Registrar Entrada
-        </button>
-        <button onclick="switchTab('pendentes')" data-tab="pendentes" class="nav-tab-desktop px-4 py-3 text-sm font-medium border-b-2 transition flex items-center gap-2">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-          Pendentes
-          <span id="desktop-badge" class="ml-1 px-2 py-0.5 text-xs rounded-full bg-amber-500 text-slate-950 font-bold">0</span>
-        </button>
-        <button onclick="switchTab('apartamentos')" data-tab="apartamentos" class="nav-tab-desktop px-4 py-3 text-sm font-medium border-b-2 transition flex items-center gap-2">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
-          Apartamentos
-        </button>
-        <button onclick="switchTab('historico')" data-tab="historico" class="nav-tab-desktop px-4 py-3 text-sm font-medium border-b-2 transition flex items-center gap-2">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
-          Histórico & Exportar
-        </button>
-      </div>
-    </nav>
   </header>
 
-  <!-- Conteúdo Principal -->
-  <main class="max-w-5xl mx-auto px-4 pt-5">
-
-    <!-- ABA 1: REGISTRAR ENTRADA -->
-    <section id="tab-entrada" class="tab-content animate-fade-in">
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 md:p-6">
-        <div class="flex items-center justify-between mb-5">
-          <div>
-            <h2 class="text-lg font-bold text-slate-900">Nova Entrada</h2>
-            <p class="text-xs text-slate-500">Registre uma correspondência ou entrega recebida na portaria.</p>
-          </div>
-          <span id="current-clock" class="text-xs font-mono bg-slate-100 text-slate-600 px-2.5 py-1 rounded-lg border border-slate-200"></span>
-        </div>
-
-        <form id="entry-form" class="space-y-5">
-          <!-- Seleção de Apartamento -->
-          <div>
-            <div class="flex items-center justify-between mb-1.5">
-              <label for="apt-select" class="block text-sm font-semibold text-slate-700">Apartamento *</label>
-              <button type="button" onclick="openAptPicker()" class="text-xs font-semibold text-blue-600 hover:text-blue-700 flex items-center gap-1">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
-                Escolher no mapa de andares
-              </button>
-            </div>
-            <div class="flex gap-2">
-              <select id="apt-select" required class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-3 text-base font-semibold text-slate-900 focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none transition">
-                <option value="">Selecione o apartamento...</option>
-                <!-- Preenchido via JS (101 a 1205) -->
-              </select>
-            </div>
-          </div>
-
-          <!-- Tipo de Item (Botões visuais) -->
-          <div>
-            <label class="block text-sm font-semibold text-slate-700 mb-2">Tipo de Item *</label>
-            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2" id="type-buttons">
-              <button type="button" data-type="Encomenda" class="type-btn p-3 rounded-xl border-2 text-xs font-semibold flex flex-col items-center gap-1.5 transition">
-                <span class="text-xl">📦</span> Encomenda
-              </button>
-              <button type="button" data-type="Carta/Correspondência" class="type-btn p-3 rounded-xl border-2 text-xs font-semibold flex flex-col items-center gap-1.5 transition">
-                <span class="text-xl">✉️</span> Carta
-              </button>
-              <button type="button" data-type="Delivery/Comida" class="type-btn p-3 rounded-xl border-2 text-xs font-semibold flex flex-col items-center gap-1.5 transition">
-                <span class="text-xl">🍔</span> Delivery
-              </button>
-              <button type="button" data-type="Documento" class="type-btn p-3 rounded-xl border-2 text-xs font-semibold flex flex-col items-center gap-1.5 transition">
-                <span class="text-xl">📄</span> Documento
-              </button>
-              <button type="button" data-type="Outro" class="type-btn p-3 rounded-xl border-2 text-xs font-semibold flex flex-col items-center gap-1.5 transition">
-                <span class="text-xl">🏷️</span> Outro
-              </button>
-            </div>
-            <input type="hidden" id="item-type" value="Encomenda" required />
-          </div>
-
-          <!-- Nome do Destinatário / Observação -->
-          <div>
-            <label for="recipient-input" class="block text-sm font-semibold text-slate-700 mb-1.5">Destinatário ou Observação <span class="text-slate-400 font-normal">(opcional)</span></label>
-            <input id="recipient-input" type="text" placeholder="Ex: Maria Silva • Caixa Mercado Livre / iFood" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none transition" />
-          </div>
-
-          <!-- Foto da Encomenda -->
-          <div>
-            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Foto da Encomenda <span class="text-slate-400 font-normal">(opcional)</span></label>
-            <div class="flex flex-wrap items-center gap-3">
-              <label for="photo-input" class="cursor-pointer inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-dashed border-slate-400 bg-slate-50 hover:bg-slate-100 text-sm font-medium text-slate-700 transition">
-                <svg class="w-5 h-5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
-                </svg>
-                <span>Tirar foto / Escolher imagem</span>
-              </label>
-              <input id="photo-input" type="file" accept="image/*" capture="environment" class="hidden" />
-              <span id="photo-status" class="text-xs text-slate-500">Nenhuma foto anexada</span>
-            </div>
-
-            <!-- Preview da foto -->
-            <div id="photo-preview-container" class="hidden mt-3 relative inline-block">
-              <img id="photo-preview" src="" alt="Pré-visualização" class="h-28 w-auto rounded-xl border border-slate-200 object-cover shadow-sm" />
-              <button type="button" onclick="clearPhoto()" class="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-red-600 text-white flex items-center justify-center text-xs font-bold shadow hover:bg-red-700">×</button>
-            </div>
-          </div>
-
-          <!-- Botão Salvar -->
-          <button type="submit" class="w-full py-3.5 px-6 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold text-base shadow-md shadow-blue-600/20 transition flex items-center justify-center gap-2">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
-            Registrar Entrada
-          </button>
-        </form>
-      </div>
-    </section>
-
-    <!-- ABA 2: PENDENTES (REGISTRO DE SAÍDA) -->
-    <section id="tab-pendentes" class="tab-content hidden animate-fade-in">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+  <main class="max-w-4xl mx-auto px-4 pt-5 space-y-4">
+    <!-- ABA ENTRADA -->
+    <section id="tab-entrada" class="tab-pane active bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+      <div class="flex items-center justify-between gap-2 mb-4">
         <div>
-          <h2 class="text-lg font-bold text-slate-900">Aguardando Retirada</h2>
-          <p class="text-xs text-slate-500">Toque em "Registrar Saída" quando o morador retirar o item.</p>
+          <h2 class="text-lg font-bold text-slate-900">Nova Entrada</h2>
+          <p class="text-xs text-slate-500">Registre correspondências e entregas na portaria.</p>
         </div>
-        <div class="relative w-full sm:w-60">
-          <input id="search-pending" type="text" placeholder="Buscar apto ou nome..." oninput="renderPending()" class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:border-blue-600 outline-none" />
-          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-        </div>
+        <span id="relogio" class="text-xs font-mono bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg"></span>
       </div>
 
-      <div id="pending-list" class="space-y-3">
-        <!-- Cards pendentes renderizados via JS -->
-      </div>
-    </section>
-
-    <!-- ABA 3: GRADE DE APARTAMENTOS (1 a 12 / 101 a 1205) -->
-    <section id="tab-apartamentos" class="tab-content hidden animate-fade-in">
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 md:p-6">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
-          <div>
-            <h2 class="text-lg font-bold text-slate-900">Mapa de Apartamentos</h2>
-            <p class="text-xs text-slate-500">Andares 1 a 12 (5 unidades por andar). Destaque em laranja indica entregas pendentes.</p>
-          </div>
-          <div class="flex items-center gap-3 text-xs font-medium">
-            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-amber-500 inline-block"></span> Pendente</span>
-            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-slate-100 border border-slate-300 inline-block"></span> Livre</span>
-          </div>
-        </div>
-
-        <div id="apartments-grid" class="space-y-2.5">
-          <!-- Grade gerada via JS -->
-        </div>
-      </div>
-    </section>
-
-    <!-- ABA 4: HISTÓRICO & EXPORTAÇÃO -->
-    <section id="tab-historico" class="tab-content hidden animate-fade-in">
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 md:p-6 mb-4">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
-          <div>
-            <h2 class="text-lg font-bold text-slate-900">Histórico Completo</h2>
-            <p class="text-xs text-slate-500">Consulte todas as entradas e saídas registradas.</p>
-          </div>
-          <!-- Botões de Exportação -->
-          <div class="flex flex-wrap gap-2">
-            <button onclick="exportCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-              Exportar CSV
-            </button>
-            <button onclick="exportJSON()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
-              Backup JSON
-            </button>
-          </div>
-        </div>
-
-        <!-- Filtros -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-          <input id="filter-apt" type="text" placeholder="Filtrar por apto (ex: 1205)..." oninput="renderHistory()" class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm focus:bg-white focus:border-blue-600 outline-none" />
-          <select id="filter-status" onchange="renderHistory()" class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm focus:bg-white focus:border-blue-600 outline-none">
-            <option value="todos">Todos os status</option>
-            <option value="pendente">Apenas Pendentes</option>
-            <option value="retirado">Apenas Retirados</option>
-          </select>
-          <select id="filter-type" onchange="renderHistory()" class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm focus:bg-white focus:border-blue-600 outline-none">
-            <option value="todos">Todos os tipos</option>
-            <option value="Encomenda">Encomenda</option>
-            <option value="Carta/Correspondência">Carta/Correspondência</option>
-            <option value="Delivery/Comida">Delivery/Comida</option>
-            <option value="Documento">Documento</option>
-            <option value="Outro">Outro</option>
+      <form id="form-entrada" class="space-y-4">
+        <div>
+          <label class="block text-sm font-semibold text-slate-700 mb-1">Apartamento *</label>
+          <select id="apto-select" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-white">
+            <option value="">Selecione...</option>
           </select>
         </div>
-      </div>
 
-      <div id="history-list" class="space-y-3">
-        <!-- Lista renderizada via JS -->
-      </div>
+        <div>
+          <label class="block text-sm font-semibold text-slate-700 mb-1">Tipo de Item *</label>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2" id="tipo-grupo">
+            <button type="button" data-tipo="Encomenda" class="tipo-btn py-2.5 px-3 rounded-xl border-2 border-blue-600 bg-blue-50 text-blue-800 font-semibold text-sm">📦 Encomenda</button>
+            <button type="button" data-tipo="Carta" class="tipo-btn py-2.5 px-3 rounded-xl border border-slate-200 text-slate-700 font-medium text-sm">✉️ Carta</button>
+            <button type="button" data-tipo="Delivery" class="tipo-btn py-2.5 px-3 rounded-xl border border-slate-200 text-slate-700 font-medium text-sm">🍔 Delivery</button>
+            <button type="button" data-tipo="Documento" class="tipo-btn py-2.5 px-3 rounded-xl border border-slate-200 text-slate-700 font-medium text-sm">📄 Documento</button>
+            <button type="button" data-tipo="Outro" class="tipo-btn py-2.5 px-3 rounded-xl border border-slate-200 text-slate-700 font-medium text-sm">🏷️ Outro</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-sm font-semibold text-slate-700 mb-1">Destinatário / Observação</label>
+          <input id="obs-input" type="text" placeholder="Ex: Maria • Caixa Mercado Livre" class="w-full rounded-xl border border-slate-300 px-3 py-2.5" />
+        </div>
+
+        <div>
+          <label class="block text-sm font-semibold text-slate-700 mb-1">Foto (opcional)</label>
+          <input id="foto-input" type="file" accept="image/*" capture="environment" class="block w-full text-sm text-slate-600" />
+          <img id="foto-preview" class="mt-2 hidden w-32 h-32 object-cover rounded-xl border" alt="Prévia" />
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-xl bg-slate-900 text-white font-semibold hover:bg-slate-800">
+          Registrar Entrada
+        </button>
+      </form>
     </section>
 
+    <!-- ABA PENDENTES -->
+    <section id="tab-pendentes" class="tab-pane bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+      <h2 class="text-lg font-bold text-slate-900 mb-3">Aguardando Retirada</h2>
+      <div id="lista-pendentes" class="space-y-3"></div>
+    </section>
+
+    <!-- ABA APTOS -->
+    <section id="tab-aptos" class="tab-pane bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+      <h2 class="text-lg font-bold text-slate-900 mb-3">Mapa de Apartamentos (101–1205)</h2>
+      <div id="mapa-aptos" class="space-y-3"></div>
+    </section>
+
+    <!-- ABA HISTÓRICO -->
+    <section id="tab-historico" class="tab-pane bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-lg font-bold text-slate-900">Histórico Geral</h2>
+        <div class="flex gap-2">
+          <button id="btn-csv" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold">Exportar CSV</button>
+          <button id="btn-json" class="px-3 py-1.5 rounded-lg bg-slate-700 text-white text-xs font-semibold">Exportar JSON</button>
+        </div>
+      </div>
+      <div id="lista-historico" class="space-y-2"></div>
+    </section>
   </main>
 
-  <!-- Barra de Navegação Inferior (Mobile) -->
-  <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 z-30 flex justify-around items-center px-1 py-1.5 shadow-[0_-2px_10px_rgba(0,0,0,0.05)]">
-    <button onclick="switchTab('entrada')" data-tab="entrada" class="nav-tab-mobile flex flex-col items-center gap-0.5 py-1 px-3 rounded-xl text-[11px] font-semibold transition">
-      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-      <span>Entrada</span>
-    </button>
-    <button onclick="switchTab('pendentes')" data-tab="pendentes" class="nav-tab-mobile relative flex flex-col items-center gap-0.5 py-1 px-3 rounded-xl text-[11px] font-semibold transition">
-      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-      <span>Pendentes</span>
-      <span id="mobile-badge" class="hidden absolute top-0 right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold flex items-center justify-center">0</span>
-    </button>
-    <button onclick="switchTab('apartamentos')" data-tab="apartamentos" class="nav-tab-mobile flex flex-col items-center gap-0.5 py-1 px-3 rounded-xl text-[11px] font-semibold transition">
-      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
-      <span>Aptos</span>
-    </button>
-    <button onclick="switchTab('historico')" data-tab="historico" class="nav-tab-mobile flex flex-col items-center gap-0.5 py-1 px-3 rounded-xl text-[11px] font-semibold transition">
-      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
-      <span>Histórico</span>
-    </button>
+  <nav class="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30">
+    <div class="max-w-4xl mx-auto grid grid-cols-4 text-xs font-semibold">
+      <button data-tab="entrada" class="nav-btn py-3 text-blue-600">➕ Entrada</button>
+      <button data-tab="pendentes" class="nav-btn py-3 text-slate-600">🕒 Pendentes</button>
+      <button data-tab="aptos" class="nav-btn py-3 text-slate-600">🏢 Aptos</button>
+      <button data-tab="historico" class="nav-btn py-3 text-slate-600">📋 Histórico</button>
+    </div>
   </nav>
 
-  <!-- MODAL 1: Registrar Saída (Retirada) -->
-  <div id="checkout-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 animate-fade-in">
-      <h3 class="text-lg font-bold text-slate-900 mb-1">Confirmar Retirada</h3>
-      <p id="checkout-info" class="text-sm text-slate-600 mb-4"></p>
-      
-      <label for="checkout-person" class="block text-xs font-semibold text-slate-700 mb-1.5">Quem retirou? <span class="text-slate-400 font-normal">(opcional)</span></label>
-      <input id="checkout-person" type="text" placeholder="Ex: João (Morador)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm mb-5 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none" />
-      
-      <div class="flex gap-2">
-        <button type="button" onclick="closeCheckoutModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition">Cancelar</button>
-        <button type="button" onclick="confirmCheckout()" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition">Confirmar Saída</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL 2: Confirmar Exclusão -->
-  <div id="delete-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 animate-fade-in">
-      <h3 class="text-lg font-bold text-slate-900 mb-1">Excluir Registro?</h3>
-      <p class="text-sm text-slate-600 mb-5">Esta ação não pode ser desfeita. Deseja remover este registro permanentemente?</p>
-      <div class="flex gap-2">
-        <button type="button" onclick="closeDeleteModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition">Cancelar</button>
-        <button type="button" onclick="confirmDelete()" class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold text-sm transition">Excluir</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL 3: Seletor Visual de Apartamentos (para Entrada) -->
-  <div id="apt-picker-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3">
-    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full max-h-[85vh] flex flex-col animate-fade-in">
-      <div class="p-4 border-b border-slate-200 flex items-center justify-between">
-        <div>
-          <h3 class="text-base font-bold text-slate-900">Escolher Apartamento</h3>
-          <p class="text-xs text-slate-500">Andares 12º ao 1º (unidades 1 a 5)</p>
-        </div>
-        <button onclick="closeAptPicker()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 font-bold">×</button>
-      </div>
-      <div id="apt-picker-grid" class="p-4 overflow-y-auto space-y-2">
-        <!-- Gerado via JS -->
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL 4: Visualizar Foto em Tela Cheia -->
-  <div id="photo-modal" onclick="closePhotoModal()" class="fixed inset-0 z-50 hidden bg-slate-950/90 flex items-center justify-center p-4 cursor-zoom-out">
-    <div class="relative max-w-2xl w-full flex flex-col items-center">
-      <img id="photo-modal-img" src="" alt="Foto da encomenda" class="max-h-[80vh] w-auto rounded-xl shadow-2xl border border-slate-700" />
-      <p class="text-slate-300 text-xs mt-3">Toque em qualquer lugar para fechar</p>
-    </div>
-  </div>
-
   <script>
-    // =========================================================================
-    // CONFIGURAÇÃO E ESTADO GLOBAL
-    // =========================================================================
-    const STORAGE_KEY = 'portaria_express_registros_v1';
-    const FLOORS = Array.from({ length: 12 }, (_, i) => i + 1); // 1 a 12
-    const UNITS_PER_FLOOR = [1, 2, 3, 4, 5]; // 1 a 5
+    const STORAGE_KEY = 'ed_ernesto_saraiva_registros_v1';
+    let registros = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    let tipoSelecionado = 'Encomenda';
+    let fotoBase64 = '';
 
-    // Gera lista completa de apartamentos: 101..105, 201..205, ..., 1201..1205
-    const ALL_APARTMENTS = [];
-    FLOORS.forEach(floor => {
-      UNITS_PER_FLOOR.forEach(unit => {
-        ALL_APARTMENTS.push(`${floor}0${unit}`);
+    const aptos = [];
+    for (let andar = 1; andar <= 12; andar++) {
+      for (let num = 1; num <= 5; num++) {
+        aptos.push(`${andar}0${num}`);
+      }
+    }
+
+    const selectApto = document.getElementById('apto-select');
+    aptos.forEach((a) => {
+      const opt = document.createElement('option');
+      opt.value = a;
+      opt.textContent = `Apto ${a}`;
+      selectApto.appendChild(opt);
+    });
+
+    function salvar() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(registros));
+      render();
+    }
+
+    function atualizarRelogio() {
+      const now = new Date();
+      document.getElementById('relogio').textContent =
+        now.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ', ' +
+        now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    }
+    setInterval(atualizarRelogio, 1000);
+    atualizarRelogio();
+
+    document.querySelectorAll('.tipo-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        tipoSelecionado = btn.dataset.tipo;
+        document.querySelectorAll('.tipo-btn').forEach((b) => {
+          b.className = 'tipo-btn py-2.5 px-3 rounded-xl border border-slate-200 text-slate-700 font-medium text-sm';
+        });
+        btn.className = 'tipo-btn py-2.5 px-3 rounded-xl border-2 border-blue-600 bg-blue-50 text-blue-800 font-semibold text-sm';
       });
     });
 
-    const TYPE_ICONS = {
-      'Encomenda': '📦',
-      'Carta/Correspondência': '✉️',
-      'Delivery/Comida': '🍔',
-      'Documento': '📄',
-      'Outro': '🏷️'
-    };
-
-    let records = loadRecords();
-    let currentPhotoBase64 = null;
-    let activeCheckoutId = null;
-    let activeDeleteId = null;
-
-    // =========================================================================
-    // PERSISTÊNCIA (LOCALSTORAGE)
-    // =========================================================================
-    function loadRecords() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        return raw ? JSON.parse(raw) : [];
-      } catch (e) {
-        console.error('Erro ao ler localStorage:', e);
-        return [];
-      }
-    }
-
-    function saveRecords() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
-      } catch (e) {
-        console.error('Erro ao salvar no localStorage:', e);
-        showToast('Memória cheia! Tente excluir fotos antigas ou exportar backup.', '⚠️');
-      }
-    }
-
-    // =========================================================================
-    // UTILITÁRIOS
-    // =========================================================================
-    function formatDateTime(isoString) {
-      if (!isoString) return '-';
-      const d = new Date(isoString);
-      return d.toLocaleString('pt-BR', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-      });
-    }
-
-    function escapeHTML(str) {
-      if (!str) return '';
-      return str.replace(/[&<>'"]/g, tag => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
-      }[tag]));
-    }
-
-    let toastTimer = null;
-    function showToast(message, icon = '✅') {
-      const toast = document.getElementById('toast');
-      document.getElementById('toast-icon').textContent = icon;
-      document.getElementById('toast-msg').textContent = message;
-      toast.classList.remove('hidden');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        toast.classList.add('hidden');
-      }, 3000);
-    }
-
-    function updateClock() {
-      const el = document.getElementById('current-clock');
-      if (el) {
-        el.textContent = new Date().toLocaleString('pt-BR', {
-          day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'
-        });
-      }
-    }
-
-    // =========================================================================
-    // NAVEGAÇÃO ENTRE ABAS
-    // =========================================================================
-    function switchTab(tabName) {
-      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
-      const target = document.getElementById(`tab-${tabName}`);
-      if (target) target.classList.remove('hidden');
-
-      // Estilo Desktop
-      document.querySelectorAll('.nav-tab-desktop').forEach(btn => {
-        const active = btn.dataset.tab === tabName;
-        btn.classList.toggle('border-blue-400', active);
-        btn.classList.toggle('text-white', active);
-        btn.classList.toggle('border-transparent', !active);
-        btn.classList.toggle('text-slate-400', !active);
-      });
-
-      // Estilo Mobile
-      document.querySelectorAll('.nav-tab-mobile').forEach(btn => {
-        const active = btn.dataset.tab === tabName;
-        btn.classList.toggle('text-blue-600', active);
-        btn.classList.toggle('bg-blue-50', active);
-        btn.classList.toggle('text-slate-500', !active);
-      });
-
-      // Atualiza visualizações dinâmicas
-      if (tabName === 'pendentes') renderPending();
-      if (tabName === 'apartamentos') renderApartmentsGrid();
-      if (tabName === 'historico') renderHistory();
-    }
-
-    function updateBadges() {
-      const count = records.filter(r => !r.dataSaida).length;
-      document.getElementById('header-pending-count').textContent = count;
-      document.getElementById('desktop-badge').textContent = count;
-      const mobileBadge = document.getElementById('mobile-badge');
-      mobileBadge.textContent = count;
-      mobileBadge.classList.toggle('hidden', count === 0);
-    }
-
-    // =========================================================================
-    // FORMULÁRIO DE ENTRADA & FOTO
-    // =========================================================================
-    function populateAptSelect() {
-      const select = document.getElementById('apt-select');
-      ALL_APARTMENTS.forEach(apt => {
-        const opt = document.createElement('option');
-        opt.value = apt;
-        opt.textContent = `Apto ${apt}`;
-        select.appendChild(opt);
-      });
-    }
-
-    function setupTypeButtons() {
-      const buttons = document.querySelectorAll('.type-btn');
-      const hiddenInput = document.getElementById('item-type');
-
-      function updateActive(selectedType) {
-        hiddenInput.value = selectedType;
-        buttons.forEach(btn => {
-          const isSelected = btn.dataset.type === selectedType;
-          btn.classList.toggle('border-blue-600', isSelected);
-          btn.classList.toggle('bg-blue-50', isSelected);
-          btn.classList.toggle('text-blue-700', isSelected);
-          btn.classList.toggle('border-slate-200', !isSelected);
-          btn.classList.toggle('bg-slate-50', !isSelected);
-          btn.classList.toggle('text-slate-600', !isSelected);
-        });
-      }
-
-      buttons.forEach(btn => {
-        btn.addEventListener('click', () => updateActive(btn.dataset.type));
-      });
-      updateActive('Encomenda');
-    }
-
-    // Redimensiona e comprime imagem para economizar espaço no localStorage
-    function compressImage(file, maxWidth = 600, quality = 0.65) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          const img = new Image();
-          img.onload = () => {
-            const canvas = document.createElement('canvas');
-            let { width, height } = img;
-            if (width > maxWidth) {
-              height = Math.round((height * maxWidth) / width);
-              width = maxWidth;
-            }
-            canvas.width = width;
-            canvas.height = height;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, width, height);
-            resolve(canvas.toDataURL('image/jpeg', quality));
-          };
-          img.onerror = reject;
-          img.src = e.target.result;
-        };
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
-    }
-
-    document.getElementById('photo-input').addEventListener('change', async (e) => {
+    document.getElementById('foto-input').addEventListener('change', (e) => {
       const file = e.target.files[0];
-      if (!file) return;
-      try {
-        document.getElementById('photo-status').textContent = 'Processando foto...';
-        currentPhotoBase64 = await compressImage(file);
-        document.getElementById('photo-preview').src = currentPhotoBase64;
-        document.getElementById('photo-preview-container').classList.remove('hidden');
-        document.getElementById('photo-status').textContent = 'Foto pronta para salvar!';
-      } catch (err) {
-        console.error(err);
-        showToast('Erro ao processar imagem.', '❌');
-        clearPhoto();
-      }
-    });
-
-    function clearPhoto() {
-      currentPhotoBase64 = null;
-      document.getElementById('photo-input').value = '';
-      document.getElementById('photo-preview').src = '';
-      document.getElementById('photo-preview-container').classList.add('hidden');
-      document.getElementById('photo-status').textContent = 'Nenhuma foto anexada';
-    }
-
-    document.getElementById('entry-form').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const apt = document.getElementById('apt-select').value;
-      const tipo = document.getElementById('item-type').value;
-      const destinatario = document.getElementById('recipient-input').value.trim();
-
-      if (!apt) {
-        showToast('Selecione um apartamento.', '⚠️');
-        return;
-      }
-
-      const newRecord = {
-        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-        apartamento: apt,
-        tipo,
-        destinatario,
-        foto: currentPhotoBase64,
-        dataEntrada: new Date().toISOString(),
-        dataSaida: null,
-        retiradoPor: null
+      if (!file) { fotoBase64 = ''; return; }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxW = 640;
+          const scale = Math.min(1, maxW / img.width);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          fotoBase64 = canvas.toDataURL('image/jpeg', 0.72);
+          const prev = document.getElementById('foto-preview');
+          prev.src = fotoBase64;
+          prev.classList.remove('hidden');
+        };
+        img.src = reader.result;
       };
-
-      records.unshift(newRecord);
-      saveRecords();
-      updateBadges();
-
-      // Reseta formulário
-      document.getElementById('entry-form').reset();
-      document.getElementById('apt-select').value = '';
-      clearPhoto();
-      setupTypeButtons();
-
-      showToast(`Entrada registrada para o Apto ${apt}!`, '✅');
+      reader.readAsDataURL(file);
     });
 
-    // =========================================================================
-    // SELETOR VISUAL DE APARTAMENTOS (MODAL)
-    // =========================================================================
-    function openAptPicker() {
-      const container = document.getElementById('apt-picker-grid');
-      container.innerHTML = '';
-
-      // Mostra do 12º até o 1º andar
-      [...FLOORS].reverse().forEach(floor => {
-        const row = document.createElement('div');
-        row.className = 'flex items-center gap-2';
-
-        const label = document.createElement('div');
-        label.className = 'w-11 shrink-0 text-xs font-bold text-slate-500 text-right';
-        label.textContent = `${floor}º`;
-        row.appendChild(label);
-
-        const unitsDiv = document.createElement('div');
-        unitsDiv.className = 'grid grid-cols-5 gap-1.5 flex-1';
-
-        UNITS_PER_FLOOR.forEach(unit => {
-          const apt = `${floor}0${unit}`;
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'py-2.5 rounded-lg bg-slate-100 hover:bg-blue-600 hover:text-white text-slate-800 text-xs font-bold transition';
-          btn.textContent = apt;
-          btn.onclick = () => {
-            document.getElementById('apt-select').value = apt;
-            closeAptPicker();
-          };
-          unitsDiv.appendChild(btn);
-        });
-
-        row.appendChild(unitsDiv);
-        container.appendChild(row);
+    document.getElementById('form-entrada').addEventListener('submit', (e) => {
+      e.preventDefault();
+      registros.unshift({
+        id: Date.now(),
+        apto: selectApto.value,
+        tipo: tipoSelecionado,
+        obs: document.getElementById('obs-input').value.trim(),
+        foto: fotoBase64,
+        entrada: new Date().toLocaleString('pt-BR'),
+        saida: null,
+        retiradoPor: ''
       });
+      e.target.reset();
+      fotoBase64 = '';
+      document.getElementById('foto-preview').classList.add('hidden');
+      salvar();
+      trocarAba('pendentes');
+    });
 
-      document.getElementById('apt-picker-modal').classList.remove('hidden');
+    function darSaida(id) {
+      const nome = prompt('Quem retirou? (opcional)') || 'Morador';
+      registros = registros.map((r) =>
+        r.id === id ? { ...r, saida: new Date().toLocaleString('pt-BR'), retiradoPor: nome } : r
+      );
+      salvar();
     }
 
-    function closeAptPicker() {
-      document.getElementById('apt-picker-modal').classList.add('hidden');
-    }
+    function render() {
+      const pendentes = registros.filter((r) => !r.saida);
+      document.getElementById('badge-pendentes').textContent = `${pendentes.length} pendentes`;
 
-    // =========================================================================
-    // RENDERIZAÇÃO: PENDENTES
-    // =========================================================================
-    function renderPending() {
-      const container = document.getElementById('pending-list');
-      const query = document.getElementById('search-pending').value.trim().toLowerCase();
-
-      const filtered = records.filter(r => {
-        if (r.dataSaida) return false;
-        if (!query) return true;
-        return (
-          r.apartamento.toLowerCase().includes(query) ||
-          (r.destinatario && r.destinatario.toLowerCase().includes(query)) ||
-          r.tipo.toLowerCase().includes(query)
-        );
-      });
-
-      if (filtered.length === 0) {
-        container.innerHTML = `
-          <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center">
-            <div class="text-4xl mb-2">🎉</div>
-            <h3 class="text-base font-bold text-slate-800">Tudo entregue!</h3>
-            <p class="text-xs text-slate-500 mt-1">Não há correspondências pendentes ${query ? 'para essa busca' : 'no momento'}.</p>
-          </div>
-        `;
-        return;
-      }
-
-      container.innerHTML = filtered.map(r => `
-        <div class="bg-white rounded-2xl border border-amber-200 shadow-sm p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div class="flex items-start gap-3.5">
-            ${r.foto 
-              ? `<img src="${r.foto}" onclick="openPhotoModal('${r.id}')" alt="Foto" class="w-14 h-14 rounded-xl object-cover border border-slate-200 cursor-zoom-in shrink-0" />`
-              : `<div class="w-14 h-14 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-2xl shrink-0">${TYPE_ICONS[r.tipo] || '📦'}</div>`
-            }
-            <div>
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="px-2.5 py-0.5 rounded-lg bg-slate-900 text-white text-sm font-bold">Apto ${escapeHTML(r.apartamento)}</span>
-                <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-semibold">Pendente</span>
-              </div>
-              <p class="text-sm font-semibold text-slate-800 mt-1">${escapeHTML(r.tipo)}</p>
-              ${r.destinatario ? `<p class="text-xs text-slate-600 mt-0.5">${escapeHTML(r.destinatario)}</p>` : ''}
-              <p class="text-[11px] text-slate-400 mt-1">Entrada: ${formatDateTime(r.dataEntrada)}</p>
-            </div>
-          </div>
-
-          <div class="flex items-center gap-2 sm:shrink-0">
-            <button onclick="openCheckoutModal('${r.id}')" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition flex items-center justify-center gap-1.5">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
-              Registrar Saída
-            </button>
-            <button onclick="openDeleteModal('${r.id}')" title="Excluir registro" class="p-2.5 rounded-xl bg-slate-100 hover:bg-red-100 text-slate-500 hover:text-red-600 transition">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-            </button>
-          </div>
-        </div>
-      `).join('');
-    }
-
-    // =========================================================================
-    // RENDERIZAÇÃO: GRADE DE APARTAMENTOS (12º AO 1º)
-    // =========================================================================
-    function renderApartmentsGrid() {
-      const container = document.getElementById('apartments-grid');
-      const pendingByApt = {};
-
-      records.forEach(r => {
-        if (!r.dataSaida) {
-          pendingByApt[r.apartamento] = (pendingByApt[r.apartamento] || 0) + 1;
-        }
-      });
-
-      container.innerHTML = [...FLOORS].reverse().map(floor => `
-        <div class="flex items-center gap-2">
-          <div class="w-10 sm:w-14 shrink-0 text-xs font-bold text-slate-500 text-right">${floor}º Andar</div>
-          <div class="grid grid-cols-5 gap-1.5 sm:gap-2 flex-1">
-            ${UNITS_PER_FLOOR.map(unit => {
-              const apt = `${floor}0${unit}`;
-              const count = pendingByApt[apt] || 0;
-              if (count > 0) {
-                return `
-                  <button onclick="filterPendingByApt('${apt}')" class="relative py-2.5 sm:py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs sm:text-sm shadow-sm transition">
-                    ${apt}
-                    <span class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-slate-900 text-white text-[10px] font-bold flex items-center justify-center shadow">${count}</span>
-                  </button>
-                `;
-              }
-              return `
-                <button onclick="startEntryForApt('${apt}')" class="py-2.5 sm:py-3 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 text-slate-600 hover:text-blue-700 font-semibold text-xs sm:text-sm transition">
-                  ${apt}
-                </button>
-              `;
-            }).join('')}
-          </div>
-        </div>
-      `).join('');
-    }
-
-    function filterPendingByApt(apt) {
-      document.getElementById('search-pending').value = apt;
-      switchTab('pendentes');
-    }
-
-    function startEntryForApt(apt) {
-      document.getElementById('apt-select').value = apt;
-      switchTab('entrada');
-      showToast(`Apartamento ${apt} selecionado.`, '🏢');
-    }
-
-    // =========================================================================
-    // RENDERIZAÇÃO: HISTÓRICO
-    // =========================================================================
-    function renderHistory() {
-      const container = document.getElementById('history-list');
-      const aptFilter = document.getElementById('filter-apt').value.trim();
-      const statusFilter = document.getElementById('filter-status').value;
-      const typeFilter = document.getElementById('filter-type').value;
-
-      const filtered = records.filter(r => {
-        if (aptFilter && !r.apartamento.includes(aptFilter)) return false;
-        if (statusFilter === 'pendente' && r.dataSaida) return false;
-        if (statusFilter === 'retirado' && !r.dataSaida) return false;
-        if (typeFilter !== 'todos' && r.tipo !== typeFilter) return false;
-        return true;
-      });
-
-      if (filtered.length === 0) {
-        container.innerHTML = `
-          <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">
-            Nenhum registro encontrado com os filtros atuais.
-          </div>
-        `;
-        return;
-      }
-
-      container.innerHTML = filtered.map(r => {
-        const isDone = Boolean(r.dataSaida);
-        return `
-          <div class="bg-white rounded-2xl border ${isDone ? 'border-slate-200' : 'border-amber-200'} p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="flex items-start gap-3">
-              ${r.foto 
-                ? `<img src="${r.foto}" onclick="openPhotoModal('${r.id}')" alt="Foto" class="w-12 h-12 rounded-xl object-cover border border-slate-200 cursor-zoom-in shrink-0" />`
-                : `<div class="w-12 h-12 rounded-xl ${isDone ? 'bg-slate-100' : 'bg-amber-50'} flex items-center justify-center text-xl shrink-0">${TYPE_ICONS[r.tipo] || '📦'}</div>`
-              }
-              <div>
-                <div class="flex flex-wrap items-center gap-2">
-                  <span class="font-bold text-sm text-slate-900">Apto ${escapeHTML(r.apartamento)}</span>
-                  <span class="text-xs text-slate-500">• ${escapeHTML(r.tipo)}</span>
-                  ${isDone
-                    ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">Retirado</span>`
-                    : `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">Pendente</span>`
-                  }
-                </div>
-                ${r.destinatario ? `<p class="text-xs text-slate-600 mt-0.5">${escapeHTML(r.destinatario)}</p>` : ''}
-                <div class="text-[11px] text-slate-500 mt-1 space-y-0.5">
-                  <p>📥 Entrada: ${formatDateTime(r.dataEntrada)}</p>
-                  ${isDone ? `<p class="text-emerald-700 font-medium">📤 Saída: ${formatDateTime(r.dataSaida)}${r.retiradoPor ? ` • Retirado por: ${escapeHTML(r.retiradoPor)}` : ''}</p>` : ''}
+      const elPend = document.getElementById('lista-pendentes');
+      elPend.innerHTML = pendentes.length
+        ? pendentes.map((r) => `
+            <div class="border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                ${r.foto ? `<img src="${r.foto}" class="w-14 h-14 rounded-lg object-cover shrink-0" />` : ''}
+                <div class="min-w-0">
+                  <div class="font-bold text-slate-900">Apto ${r.apto} • ${r.tipo}</div>
+                  <div class="text-xs text-slate-500 truncate">${r.obs || 'Sem observação'}</div>
+                  <div class="text-xs text-slate-400">Entrada: ${r.entrada}</div>
                 </div>
               </div>
-            </div>
-
-            <div class="flex items-center gap-2 sm:shrink-0">
-              ${!isDone ? `<button onclick="openCheckoutModal('${r.id}')" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">Dar Saída</button>` : ''}
-              <button onclick="openDeleteModal('${r.id}')" title="Excluir" class="p-2 rounded-xl bg-slate-100 hover:bg-red-100 text-slate-500 hover:text-red-600 transition">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+              <button onclick="darSaida(${r.id})" class="px-3 py-2 rounded-lg bg-emerald-600 text-white text-xs font-semibold shrink-0">
+                Registrar Saída
               </button>
             </div>
-          </div>
-        `;
+          `).join('')
+        : '<p class="text-sm text-slate-500">Nenhuma entrega pendente.</p>';
+
+      const elMapa = document.getElementById('mapa-aptos');
+      elMapa.innerHTML = Array.from({ length: 12 }, (_, i) => i + 1).map((andar) => {
+        const cards = [1, 2, 3, 4, 5].map((n) => {
+          const cod = `${andar}0${n}`;
+          const qtd = pendentes.filter((r) => r.apto === cod).length;
+          return `
+            <button onclick="selecionarApto('${cod}')" class="p-2.5 rounded-xl border text-center ${qtd ? 'border-amber-400 bg-amber-50' : 'border-slate-200 bg-slate-50'}">
+              <div class="font-bold text-sm">${cod}</div>
+              <div class="text-[11px] ${qtd ? 'text-amber-700 font-semibold' : 'text-slate-400'}">${qtd ? `${qtd} pend.` : 'Livre'}</div>
+            </button>
+          `;
+        }).join('');
+        return `<div><div class="text-xs font-semibold text-slate-500 mb-1.5">${andar}º Andar</div><div class="grid grid-cols-5 gap-2">${cards}</div></div>`;
       }).join('');
+
+      document.getElementById('lista-historico').innerHTML = registros.length
+        ? registros.map((r) => `
+            <div class="border border-slate-200 rounded-xl p-3 text-sm flex flex-wrap justify-between gap-2">
+              <div>
+                <strong>Apto ${r.apto}</strong> • ${r.tipo} — ${r.obs || 'Sem obs.'}
+                <div class="text-xs text-slate-500">Entrada: ${r.entrada}${r.saida ? ` | Saída: ${r.saida} (${r.retiradoPor})` : ''}</div>
+              </div>
+              <span class="text-xs font-semibold ${r.saida ? 'text-emerald-700' : 'text-amber-700'}">${r.saida ? 'Entregue' : 'Pendente'}</span>
+            </div>
+          `).join('')
+        : '<p class="text-sm text-slate-500">Sem registros ainda.</p>';
     }
 
-    // =========================================================================
-    // MODAIS: SAÍDA, EXCLUSÃO E FOTO
-    // =========================================================================
-    function openCheckoutModal(id) {
-      const rec = records.find(r => r.id === id);
-      if (!rec) return;
-      activeCheckoutId = id;
-      document.getElementById('checkout-info').textContent = `Apto ${rec.apartamento} — ${rec.tipo}${rec.destinatario ? ` (${rec.destinatario})` : ''}`;
-      document.getElementById('checkout-person').value = '';
-      document.getElementById('checkout-modal').classList.remove('hidden');
-      setTimeout(() => document.getElementById('checkout-person').focus(), 100);
+    function selecionarApto(cod) {
+      selectApto.value = cod;
+      trocarAba('entrada');
     }
 
-    function closeCheckoutModal() {
-      activeCheckoutId = null;
-      document.getElementById('checkout-modal').classList.add('hidden');
+    function trocarAba(aba) {
+      document.querySelectorAll('.tab-pane').forEach((p) => p.classList.remove('active'));
+      document.getElementById(`tab-${aba}`).classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach((b) => {
+        b.className = b.dataset.tab === aba ? 'nav-btn py-3 text-blue-600' : 'nav-btn py-3 text-slate-600';
+      });
     }
 
-    function confirmCheckout() {
-      if (!activeCheckoutId) return;
-      const rec = records.find(r => r.id === activeCheckoutId);
-      if (rec) {
-        rec.dataSaida = new Date().toISOString();
-        rec.retiradoPor = document.getElementById('checkout-person').value.trim() || null;
-        saveRecords();
-        updateBadges();
-        renderPending();
-        renderHistory();
-        renderApartmentsGrid();
-        showToast(`Saída registrada para o Apto ${rec.apartamento}!`, '📤');
-      }
-      closeCheckoutModal();
-    }
+    document.querySelectorAll('.nav-btn').forEach((b) => b.addEventListener('click', () => trocarAba(b.dataset.tab)));
 
-    function openDeleteModal(id) {
-      activeDeleteId = id;
-      document.getElementById('delete-modal').classList.remove('hidden');
-    }
-
-    function closeDeleteModal() {
-      activeDeleteId = null;
-      document.getElementById('delete-modal').classList.add('hidden');
-    }
-
-    function confirmDelete() {
-      if (!activeDeleteId) return;
-      records = records.filter(r => r.id !== activeDeleteId);
-      saveRecords();
-      updateBadges();
-      renderPending();
-      renderHistory();
-      renderApartmentsGrid();
-      closeDeleteModal();
-      showToast('Registro excluído.', '🗑️');
-    }
-
-    function openPhotoModal(id) {
-      const rec = records.find(r => r.id === id);
-      if (!rec || !rec.foto) return;
-      document.getElementById('photo-modal-img').src = rec.foto;
-      document.getElementById('photo-modal').classList.remove('hidden');
-    }
-
-    function closePhotoModal() {
-      document.getElementById('photo-modal').classList.add('hidden');
-      document.getElementById('photo-modal-img').src = '';
-    }
-
-    // =========================================================================
-    // EXPORTAÇÃO (CSV / JSON)
-    // =========================================================================
-    function downloadFile(content, filename, mimeType) {
-      const blob = new Blob([content], { type: mimeType });
-      const url = URL.createObjectURL(blob);
+    document.getElementById('btn-json').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(registros, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
+      a.href = URL.createObjectURL(blob);
+      a.download = 'ed-ernesto-saraiva.json';
       a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    }
-
-    function exportCSV() {
-      if (records.length === 0) {
-        showToast('Não há dados para exportar.', '⚠️');
-        return;
-      }
-      const headers = ['Apartamento', 'Tipo', 'Destinatario/Obs', 'Status', 'Data Entrada', 'Data Saida', 'Retirado Por'];
-      const rows = records.map(r => [
-        r.apartamento,
-        r.tipo,
-        `"${(r.destinatario || '').replace(/"/g, '""')}"`,
-        r.dataSaida ? 'Retirado' : 'Pendente',
-        formatDateTime(r.dataEntrada),
-        r.dataSaida ? formatDateTime(r.dataSaida) : '',
-        `"${(r.retiradoPor || '').replace(/"/g, '""')}"`
-      ].join(';'));
-
-      const csv = '\uFEFF' + [headers.join(';'), ...rows].join('\n');
-      const dateStr = new Date().toISOString().slice(0, 10);
-      downloadFile(csv, `portaria-express-${dateStr}.csv`, 'text/csv;charset=utf-8;');
-      showToast('CSV exportado com sucesso!', '📊');
-    }
-
-    function exportJSON() {
-      if (records.length === 0) {
-        showToast('Não há dados para exportar.', '⚠️');
-        return;
-      }
-      const dateStr = new Date().toISOString().slice(0, 10);
-      downloadFile(JSON.stringify(records, null, 2), `portaria-express-backup-${dateStr}.json`, 'application/json');
-      showToast('Backup JSON baixado!', '💾');
-    }
-
-    // =========================================================================
-    // INICIALIZAÇÃO
-    // =========================================================================
-    window.addEventListener('DOMContentLoaded', () => {
-      populateAptSelect();
-      setupTypeButtons();
-      updateBadges();
-      updateClock();
-      setInterval(updateClock, 30000);
-      switchTab('entrada');
     });
+
+    document.getElementById('btn-csv').addEventListener('click', () => {
+      const linhas = ['Apto,Tipo,Observacao,Entrada,Saida,RetiradoPor', ...registros.map((r) =>
+        [r.apto, r.tipo, `"${(r.obs || '').replace(/"/g, '""')}"`, `"${r.entrada}"`, `"${r.saida || ''}"`, `"${r.retiradoPor || ''}"`].join(',')
+      )];
+      const blob = new Blob([linhas.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'ed-ernesto-saraiva.csv';
+      a.click();
+    });
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+    }
+
+    render();
   </script>
 </body>
 </html>
