@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ed-ernesto-saraiva-v3';
+const CACHE_NAME = 'ed-ernesto-saraiva-v5';
 const ASSETS = [
   './',
   './index.html',
