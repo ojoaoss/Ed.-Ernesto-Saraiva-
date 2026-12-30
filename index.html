@@ -95,7 +95,11 @@
     <section id="tab-historico" class="tab-pane bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h2 class="text-lg font-bold text-slate-900">Histórico Geral</h2>
-        <div class="flex gap-2">
+        <div class="flex flex-wrap gap-2">
+          <label class="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold cursor-pointer">
+            Importar JSON
+            <input id="input-import-json" type="file" accept=".json,application/json" class="hidden" />
+          </label>
           <button id="btn-csv" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold">Exportar CSV</button>
           <button id="btn-json" class="px-3 py-1.5 rounded-lg bg-slate-700 text-white text-xs font-semibold">Exportar JSON</button>
         </div>
@@ -273,6 +277,30 @@
     }
 
     document.querySelectorAll('.nav-btn').forEach((b) => b.addEventListener('click', () => trocarAba(b.dataset.tab)));
+
+    document.getElementById('input-import-json').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const dados = JSON.parse(reader.result);
+          if (!Array.isArray(dados)) {
+            alert('O arquivo JSON precisa conter uma lista de registros.');
+            return;
+          }
+          registros = dados;
+          salvar();
+          alert(`Importados ${dados.length} registro(s) com sucesso.`);
+        } catch {
+          alert('Arquivo JSON inválido.');
+        } finally {
+          e.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    });
 
     document.getElementById('btn-json').addEventListener('click', () => {
       const blob = new Blob([JSON.stringify(registros, null, 2)], { type: 'application/json' });
